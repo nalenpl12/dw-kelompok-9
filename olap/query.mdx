@@ -1,0 +1,84 @@
+-- OLAP Cube Inventaris | Schema dwo | Database dwo_fakta
+-- Jalankan satu blok SELECT / WITH ... SELECT pada satu waktu di Schema Workbench.
+-- Q4 memerlukan Property Reorder Point; Q5 memerlukan Measure Total Nilai Persediaan.
+
+-- Q1: Berapa total kuantitas stok berdasarkan kategori produk?
+-- Penjelasan: Menjumlahkan quantity_stok per kategori; mengabaikan member tanpa nilai.
+SELECT
+    {[Measures].[Total Kuantitas]} ON COLUMNS,
+    NON EMPTY [Kategori].[Nama Kategori].Members ON ROWS
+FROM [Inventaris]
+
+-- Q2: Apa saja lima produk dengan total kuantitas
+-- stok tertinggi dan lima produk dengan stok terendah?
+-- Penjelasan: FILTER dan ISEMPTY memilih produk yang memiliki catatan stok.
+-- TOPCOUNT dan BOTTOMCOUNT mengambil masing-masing lima produk.
+-- UNION dengan ALL menggabungkan kedua kelompok tanpa menghapus duplikasi.
+-- Lima baris pertama: tertinggi; lima baris berikutnya: terendah (jika tersedia).
+WITH
+SET [Produk Berstok] AS
+    FILTER(
+        [Produk].[Nama Produk].Members,
+        NOT ISEMPTY([Measures].[Total Kuantitas])
+    )
+SET [Lima Tertinggi] AS
+    TOPCOUNT([Produk Berstok], 5, [Measures].[Total Kuantitas])
+SET [Lima Terendah] AS
+    BOTTOMCOUNT([Produk Berstok], 5, [Measures].[Total Kuantitas])
+SELECT
+    {[Measures].[Total Kuantitas]} ON COLUMNS,
+    UNION([Lima Tertinggi], [Lima Terendah], ALL) ON ROWS
+FROM [Inventaris]
+
+-- Q3: Lokasi penyimpanan mana yang memiliki total kuantitas stok terbesar?
+-- Penjelasan: Menampilkan lokasi yang memiliki nilai stok, diurutkan menurun.
+SELECT
+    {[Measures].[Total Kuantitas]} ON COLUMNS,
+    ORDER(
+        FILTER(
+            [Lokasi].[Nama Lokasi].Members,
+            NOT ISEMPTY([Measures].[Total Kuantitas])
+        ),
+        [Measures].[Total Kuantitas],
+        BDESC
+    ) ON ROWS
+FROM [Inventaris]
+
+-- Q4: Produk apa saja yang memiliki total kuantitas stok di bawah reorder point?
+-- Penjelasan: Membandingkan total stok per produk dengan Property Reorder Point.
+-- Mengabaikan member tanpa nilai stok atau reorder point; urut stok menaik.
+WITH
+MEMBER [Measures].[Reorder Point] AS
+    [Produk].CurrentMember.Properties("Reorder Point")
+SELECT
+    {
+        [Measures].[Total Kuantitas],
+        [Measures].[Reorder Point]
+    } ON COLUMNS,
+    ORDER(
+        FILTER(
+            [Produk].[Nama Produk].Members,
+            NOT ISEMPTY([Measures].[Total Kuantitas])
+            AND NOT ISEMPTY([Measures].[Reorder Point])
+            AND [Measures].[Total Kuantitas] < [Measures].[Reorder Point]
+        ),
+        [Measures].[Total Kuantitas],
+        BASC
+    ) ON ROWS
+FROM [Inventaris]
+
+-- Q5: Berapa total nilai persediaan berdasarkan kategori produk dan lokasi penyimpanan?
+-- Penjelasan: CROSSJOIN membentuk kombinasi kategori dan lokasi.
+-- NON EMPTY membatasi hasil pada kombinasi yang memiliki nilai persediaan.
+SELECT
+    {[Measures].[Total Nilai Persediaan]} ON COLUMNS,
+    NON EMPTY
+    CROSSJOIN(
+        [Kategori].[Nama Kategori].Members,
+        [Lokasi].[Nama Lokasi].Members
+    ) ON ROWS
+FROM [Inventaris]
+
+-- Catatan: Semua query mencakup seluruh periode karena tidak memakai filter Waktu.
+-- Jika fakta adalah snapshot historis, hasil bukan otomatis stok terkini.
+-- Q2: Jika ada nilai seri pada batas lima besar/kecil, pilihan member dapat berbeda dari SQL.
