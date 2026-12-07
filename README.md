@@ -8,7 +8,7 @@ Aplikasi menyajikan kondisi persediaan yang tercatat dalam AdventureWorks melalu
 
 - Kelompok: 9
 - Anggota dan peran: [isi sesuai pembagian kerja]
-- Repository: https://github.com/nalenpl12/dw-kelompok-9.git
+- Repository: `dw-kelompok-9` (URL repository: [isi URL aktual])
 - Acuan tugas: https://dwo.kubela.id/pertemuan-14.html
 
 **Sebelum rilis:** lengkapi bagian bertanda kurung siku menggunakan file asli kelompok. File database sumber, DDL, pembangkit dim_tanggal, keseluruhan ETL dan dokumen pekan sebelumnya belum tersedia dalam bahan penyusunan README ini; nama dan lokasi sebenarnya harus diverifikasi oleh tim. Jangan mengganti file tersebut dengan contoh Northwind.
@@ -34,15 +34,22 @@ AdventureWorks (sumber)
 Pentaho Data Integration (staging, dimensi, fakta)
         |
         v
-MariaDB / dwo_fakta
-        | akun aw_baca (SELECT)
-        +--> PHP PDO API --> Dashboard dan Analysis
-        +--> Mondrian + JPivot di Tomcat --> OLAP View
+MariaDB / dwo_fakta (aw_baca: SELECT)
+        ^                         ^
+        |                         |
+PHP PDO API                 Mondrian + JPivot
+Dashboard / Analysis        Tomcat :8080
+        ^                         ^
+        |                         | reverse proxy
+        +------ Apache :82 -------+
+                    ^
+                    |
+         Browser lokal / Quick Tunnel (HTTPS)
 ```
 
-Lingkungan pengujian yang dilaporkan tim: Windows, XAMPP/MariaDB 10.4.32 (3306), PHP 8.4.16 + pdo_mysql, Python 3.13, Java 8 (JDK), Tomcat 8.5.96 (8080), Mondrian 3.5.0, JPivot (patch `withLocus()`), MySQL Connector/J 8.0.33, Chart.js 4.4.1 (CDN), Pentaho Data Integration [isi versi yang dipakai]. DBeaver/phpMyAdmin untuk pemeriksaan SQL. Internet diperlukan untuk grafik CDN bila belum tersedia lokal.
+Lingkungan pengujian yang dilaporkan tim: Windows, XAMPP/MariaDB 10.4.32 (3306), Apache 2.4.58 (port 82), PHP 8.2.12 + pdo_mysql (Apache), PHP CLI 8.4.16, Python 3.13, Java 8 (JDK), Tomcat 8.5.96 (8080), Mondrian 3.5.0, JPivot (patch `withLocus()`), MySQL Connector/J 8.0.33, Chart.js 4.4.1 (CDN), cloudflared 2026.12.0, Pentaho Data Integration [isi versi yang dipakai]. DBeaver/phpMyAdmin untuk pemeriksaan SQL. Internet diperlukan untuk grafik CDN bila belum tersedia lokal.
 
-Catatan: panduan tugas menyebut Tomcat 9; lingkungan uji aktual menggunakan Tomcat 8.5.96. Konfirmasikan penerimaan versi ini dengan dosen. Gunakan lingkungan lokal untuk demo, bukan server publik.
+Catatan: panduan tugas menyebut Tomcat 9; lingkungan uji aktual menggunakan Tomcat 8.5.96. Konfirmasikan penerimaan versi ini dengan dosen. Gunakan lingkungan lokal sebagai jalur utama demo. Quick Tunnel tanpa autentikasi hanya untuk akses publik sementara, bukan produksi; akses publik pada konfigurasi terakhir belum terkonfirmasi berhasil.
 
 ## 4. Struktur repository
 
@@ -85,9 +92,11 @@ Struktur berikut menggunakan asumsi folder `dashboard` berada di root repository
       query.mdx
       validation.sql
       validasi-konsistensi.md
+      deployment.md
+      httpd-vhosts.example.conf
 ```
 
-File lokal `config.php`, `koneksi.json`, dan `WEB-INF/queries/*.jsp` hasil generate tidak di-commit. `index.jsp` dan `WEB-INF/nav.jspf` dapat dibuat ulang dengan generator. Jangan unggah folder Tomcat/deployment utuh, backup kredensial, atau log yang berisi password.
+File lokal `config.php`, `koneksi.json`, dan `WEB-INF/queries/*.jsp` hasil generate tidak di-commit. `index.jsp` dan `WEB-INF/nav.jspf` dapat dibuat ulang dengan generator. Jangan unggah folder Tomcat/deployment utuh, file `.htpasswd`, token Cloudflare, backup kredensial, atau log yang berisi password.
 
 ## 5. Menjalankan proyek dari nol
 
@@ -134,18 +143,14 @@ return [
 ];
 ```
 
-Pastikan `config.example.php` juga menunjuk ke `dwo_fakta` dengan password contoh, bukan password asli. Pastikan `assets/config.js` menggunakan API `api/api.php` dan URL OLAP `http://localhost:8080/olap-adventureworks/`.
+Pastikan `config.example.php` juga menunjuk ke `dwo_fakta` dengan password contoh, bukan password asli. Pada `assets/config.js`, pertahankan identitas aplikasi dan gunakan:
 
-```cmd
-php -m | findstr /i pdo_mysql
-php -S localhost:8001 -t .
+```js
+api: 'api/api.php',
+olap: '/olap-adventureworks/'
 ```
 
-Biarkan CMD berjalan. Buka:
-- Dashboard: http://localhost:8001/index.html
-- Analysis: http://localhost:8001/analysis.html
-- API uji: http://localhost:8001/api/api.php?q=stok_kategori
-- Simulasi narasi: http://localhost:8001/analysis.html?simulasi=turun
+Kedua properti tersebut merupakan bagian dari objek konfigurasi `window.APP`, bukan pengganti seluruh file. Dashboard dan Analysis disajikan melalui Apache Virtual Host pada port 82 (lihat bagian 5.6); PHP Development Server tidak diperlukan. Pastikan ekstensi `pdo_mysql` aktif pada PHP yang digunakan Apache.
 
 Endpoint API: `kategori`, `lokasi`, `produk`, `stok_kategori`, `stok_produk`, `stok_lokasi`, `reorder`, `nilai_stok`, `analisis`, `detail`. Backend memakai daftar query yang telah ditentukan dan prepared statement PDO. Filter kategori memakai nama, lokasi dan produk memakai key numerik.
 
@@ -170,7 +175,7 @@ cd dashboard\olap-view
 copy koneksi.example.json koneksi.json
 ```
 
-Jangan menimpa koneksi lokal yang sudah benar. Isi `koneksi.json`: host `127.0.0.1`, port `3306`, database `dwo_fakta`, user `aw_baca`, password lokal, URL Dashboard dan Analysis pada port 8001. Jalankan:
+Jangan menimpa koneksi lokal yang sudah benar. Isi `koneksi.json`: host `127.0.0.1`, port `3306`, database `dwo_fakta`, user `aw_baca`, password lokal, serta URL relatif `"url_dashboard": "/"` dan `"url_analysis": "/analysis"`. Pastikan `koneksi.example.json` menggunakan URL relatif yang sama, tanpa password aktual. Jalankan:
 
 ```cmd
 python buat_query.py
@@ -186,7 +191,49 @@ python deploy_aw.py
 
 Ketik `YES` setelah benar-benar menghentikan Tomcat. Script menyalin runtime Northwind yang sudah dipatch dan memasang file AdventureWorks ke `C:\xampp\tomcat\webapps\olap-adventureworks`. Script menolak menimpa target yang sudah ada. Untuk deployment ulang, backup target di luar `webapps` terlebih dahulu, lalu jalankan kembali dengan Tomcat berhenti. Jangan menghapus atau menimpa Northwind. Jika instalasi Tomcat tidak menggunakan path XAMPP tersebut, sesuaikan `TOMCAT` pada script dan prasyarat runtime.
 
-Start Tomcat. Buka http://localhost:8080/olap-adventureworks/index.jsp. Lima query awal tersedia melalui `view.jsp?query=<id>`. Schema asli kelompok: `dashboard/olap-view/WEB-INF/queries/schema.xml`, cube `Inventaris`. Query Q2 pada implementasi akhir menggunakan Top/Bottom 10 (asli 5), tanpa modifikasi schema.
+Start Tomcat. Setelah Apache dikonfigurasi (bagian 5.6), buka http://127.0.0.1:82/olap-adventureworks/. Lima query awal tersedia melalui `view.jsp?query=<id>`. Schema asli kelompok: `dashboard/olap-view/WEB-INF/queries/schema.xml`, cube `Inventaris`. Query Q2 pada implementasi akhir menggunakan Top/Bottom 10 (asli 5), tanpa modifikasi schema.
+
+### 5.6. Apache Virtual Host dan akses lokal
+
+Ikuti [panduan deployment](dashboard/docs/deployment.md) dan [contoh Virtual Host](dashboard/docs/httpd-vhosts.example.conf). Tambahkan `Listen 127.0.0.1:82` pada `httpd.conf`, aktifkan modul proxy, proxy_http, rewrite, headers dan include Virtual Host. Sesuaikan `DocumentRoot` dan `Directory` dengan folder `dashboard/app` di komputer masing-masing. Virtual Host meneruskan `/olap-adventureworks/` ke Tomcat port 8080 serta membatasi akses URL sensitif. Validasi dengan `httpd.exe -t` dan `httpd.exe -S` dari folder `C:\xampp\apache\bin` sebelum restart Apache.
+
+Jalankan Apache, MySQL, dan Tomcat melalui XAMPP. Untuk instalasi OLAP yang sudah tersedia, perubahan URL navigasi cukup diterapkan dengan `python buat_query.py`, kemudian salin `WEB-INF/nav.jspf` hasil generate ke folder `WEB-INF` AdventureWorks pada Tomcat dalam keadaan Tomcat berhenti. Start Tomcat kembali. Tidak perlu menjalankan `deploy_aw.py` lagi hanya untuk perubahan navigasi.
+
+| Halaman | URL lokal |
+|---|---|
+| Dashboard | http://127.0.0.1:82/ |
+| Analysis | http://127.0.0.1:82/analysis |
+| OLAP View | http://127.0.0.1:82/olap-adventureworks/ |
+| API uji | http://127.0.0.1:82/api/api.php?q=stok_kategori |
+| Simulasi narasi | http://127.0.0.1:82/analysis?simulasi=turun |
+
+### 5.7. Akses internet sementara (opsional)
+
+Cloudflare Quick Tunnel menyediakan URL HTTPS sementara tanpa username/password atau OTP pengunjung. Tidak memerlukan domain sendiri. Contoh Virtual Host tidak menggunakan Basic Authentication. Akun database `aw_baca` tetap memerlukan kredensial lokal dan hak SELECT saja.
+
+Setelah aplikasi lolos pengujian lokal, pasang cloudflared bila belum tersedia:
+
+```cmd
+winget install --id Cloudflare.cloudflared --exact
+```
+
+Buka CMD baru, kemudian jalankan:
+
+```cmd
+cloudflared tunnel --url http://127.0.0.1:82
+```
+
+Jika log menunjukkan kegagalan QUIC melalui IPv6, opsi pengujian alternatif adalah:
+
+```cmd
+cloudflared tunnel --url http://127.0.0.1:82 --protocol http2 --edge-ip-version 4
+```
+
+Gunakan URL `https://...trycloudflare.com` yang muncul pada CMD. Dashboard, Analysis dan OLAP menggunakan hostname HTTPS yang sama. URL berubah ketika Quick Tunnel baru dibuat; jangan hardcode URL pada kode atau dokumentasi. Laptop, Apache, MySQL, Tomcat dan cloudflared harus tetap berjalan selama demo.
+
+**Status pengujian:** akses lokal melalui Apache dan reverse proxy telah dilaporkan berhasil. Quick Tunnel tanpa autentikasi telah dibuat dan koneksi edge terdaftar, tetapi akses publik pada pengujian terakhir belum terkonfirmasi berhasil. HTTP/2 dan IPv4 merupakan alternatif troubleshooting, bukan jaminan penyelesaian.
+
+Akses tanpa autentikasi bersifat publik. Gunakan hanya data demonstrasi yang boleh dipublikasikan. Uji kembali pemblokiran URL sensitif sesuai panduan deployment; runtime OLAP lama bukan lingkungan produksi yang telah diaudit. Quick Tunnel tidak memiliki jaminan uptime. Hentikan dengan `Ctrl+C` setelah demo.
 
 ## 6. Validasi
 
@@ -221,10 +268,10 @@ Ketentuan perbandingan per tahun dalam panduan belum diterapkan. Konfirmasikan k
 
 Pastikan dokumen berikut ada di `docs/` repository: piagam proyek, kamus data, mapping sumber-target, desain cube, permintaan perubahan. Tambahkan link dengan nama file aktual: [isi link dokumen kelompok]. Pertahankan wireframe, pertanyaan bisnis, SQL/MDX dan dokumentasi validasi.
 
-Periksa `.gitignore` dan status Git. Jangan commit password, konfigurasi lokal, JSP berisi koneksi, atau backup/log yang mengandung kredensial. Periksa juga konfigurasi koneksi Pentaho (password di dalam XML, termasuk nilai tersamarkan), SQL dump dan dokumentasi. Gunakan placeholder/variabel koneksi pada salinan yang dibagikan jika perlu. Jika password asli sudah pernah ter-commit, rotasi kredensial dan koordinasikan pembersihan riwayat dengan tim sebelum rilis.
+Periksa `.gitignore` dan status Git. Jangan commit password, konfigurasi lokal, JSP berisi koneksi, file `.htpasswd`, token Cloudflare, atau backup/log yang mengandung kredensial. Periksa juga konfigurasi koneksi Pentaho (password di dalam XML, termasuk nilai tersamarkan), SQL dump dan dokumentasi. Gunakan placeholder/variabel koneksi pada salinan yang dibagikan jika perlu. Jika password asli sudah pernah ter-commit, rotasi kredensial dan koordinasikan pembersihan riwayat dengan tim sebelum rilis.
 
 ## 9. Demo dan rilis
 
-Jalankan database, PHP dan Tomcat; buka ketiga laman. Tunjukkan alur sumber–staging–dimensi–fakta, filter Dashboard, temuan dan rekomendasi Analysis, satu drill/pivot/slice OLAP, lalu buktikan satu angka melalui SQL. Lakukan latihan lengkap dengan stopwatch dan catat durasi aktual: [isi durasi dan tanggal latihan]. Sesuaikan dengan jadwal presentasi dosen.
+Jalankan Apache, MySQL dan Tomcat; buka ketiga laman melalui port 82. Jika akses publik telah lolos pengujian, jalankan Quick Tunnel untuk demonstrasi melalui internet. Gunakan akses lokal bila tunnel belum dapat diakses. Tunjukkan alur sumber–staging–dimensi–fakta, filter Dashboard, temuan dan rekomendasi Analysis, satu drill/pivot/slice OLAP, lalu buktikan satu angka melalui SQL. Lakukan latihan lengkap dengan stopwatch dan catat durasi aktual: [isi durasi dan tanggal latihan]. Sesuaikan dengan jadwal presentasi dosen.
 
 Setelah dokumen, keamanan, versi runtime dan validasi diperiksa, commit hasil final dan buat tag `v1.0` pada commit yang benar. Koordinasikan branch dan tag dengan anggota kelompok. Jangan menimpa tag yang sudah ada.
