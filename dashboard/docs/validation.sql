@@ -1,0 +1,1 @@
+SHOW GRANTS FOR 'aw_baca'@'localhost';

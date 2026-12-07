@@ -1,0 +1,51 @@
+{
+  "judul": "OLAP View Pergerakan Persediaan AdventureWorks",
+  "schema": "/WEB-INF/queries/schema.xml",
+  "queries": [
+    {
+      "id": "stok_kategori",
+      "grup": "Kategori",
+      "bagian": "kategori",
+      "judul": "Stok per kategori produk",
+      "deskripsi": "Total kuantitas stok menurut kategori. Telusuri sampai subkategori.",
+      "mdx": "SELECT\n    {[Measures].[Total Kuantitas]} ON COLUMNS,\n    NON EMPTY [Kategori].[Nama Kategori].Members ON ROWS\nFROM [Inventaris]",
+      "sql": "SELECT\n    k.nama_kategori,\n    SUM(f.quantity_stok) AS total_kuantitas\nFROM dwo_fakta.fact_inventory AS f\nJOIN dwo_fakta.dim_kategori AS k\n    ON f.kategori_key = k.kategori_key\nGROUP BY\n    k.nama_kategori\nORDER BY\n    k.nama_kategori ASC"
+    },
+    {
+      "id": "stok_produk",
+      "grup": "Produk",
+      "bagian": "produk",
+      "judul": "Top dan Bottom 10 produk",
+      "deskripsi": "Sepuluh produk dengan stok tertinggi dan sepuluh terendah, hanya produk dengan catatan fakta.",
+      "mdx": "WITH\nSET [Produk Berstok] AS\n    FILTER(\n        [Produk].[Nama Produk].Members,\n        NOT ISEMPTY([Measures].[Total Kuantitas])\n    )\nSET [Sepuluh Tertinggi] AS\n    TOPCOUNT([Produk Berstok], 10, [Measures].[Total Kuantitas])\nSET [Sepuluh Terendah] AS\n    BOTTOMCOUNT([Produk Berstok], 10, [Measures].[Total Kuantitas])\nSELECT\n    {[Measures].[Total Kuantitas]} ON COLUMNS,\n    UNION([Sepuluh Tertinggi], [Sepuluh Terendah], ALL) ON ROWS\nFROM [Inventaris]",
+      "sql": "WITH total_stok AS (\n    SELECT\n        p.nama_produk,\n        SUM(f.quantity_stok) AS total_kuantitas\n    FROM dwo_fakta.fact_inventory AS f\n    JOIN dwo_fakta.dim_produk AS p\n        ON f.produk_key = p.produk_key\n    GROUP BY\n        p.produk_key,\n        p.nama_produk\n    HAVING SUM(f.quantity_stok) IS NOT NULL\n)\n\nSELECT\n    nama_produk,\n    total_kuantitas\nFROM (\n    (\n        SELECT *, 1 AS kelompok\n        FROM total_stok\n        ORDER BY total_kuantitas DESC, nama_produk ASC\n        LIMIT 10\n    )\n\n    UNION ALL\n\n    (\n        SELECT *, 2 AS kelompok\n        FROM total_stok\n        ORDER BY total_kuantitas ASC, nama_produk ASC\n        LIMIT 10\n    )\n) AS hasil\nORDER BY\n    kelompok,\n    CASE WHEN kelompok = 1 THEN total_kuantitas END DESC,\n    CASE WHEN kelompok = 2 THEN total_kuantitas END ASC"
+    },
+    {
+      "id": "stok_lokasi",
+      "grup": "Lokasi",
+      "bagian": "lokasi",
+      "judul": "Stok per lokasi penyimpanan",
+      "deskripsi": "Total kuantitas persediaan per lokasi, dari terbesar ke terkecil.",
+      "mdx": "SELECT\n    {[Measures].[Total Kuantitas]} ON COLUMNS,\n    ORDER(\n        FILTER(\n            [Lokasi].[Nama Lokasi].Members,\n            NOT ISEMPTY([Measures].[Total Kuantitas])\n        ),\n        [Measures].[Total Kuantitas],\n        BDESC\n    ) ON ROWS\nFROM [Inventaris]",
+      "sql": "SELECT\n    l.nama_lokasi,\n    SUM(f.quantity_stok) AS total_kuantitas\nFROM dwo_fakta.fact_inventory AS f\nJOIN dwo_fakta.dim_lokasi AS l\n    ON f.lokasi_key = l.lokasi_key\nGROUP BY\n    l.lokasi_key,\n    l.nama_lokasi\nORDER BY total_kuantitas DESC"
+    },
+    {
+      "id": "reorder",
+      "grup": "Reorder Point",
+      "bagian": "reorder",
+      "judul": "Produk di bawah reorder point",
+      "deskripsi": "Total stok per produk dibandingkan dengan batas pemesanan ulang, tanpa filter lokasi.",
+      "mdx": "WITH\nMEMBER [Measures].[Reorder Point] AS\n    [Produk].CurrentMember.Properties(\"Reorder Point\")\nSELECT\n    {\n        [Measures].[Total Kuantitas],\n        [Measures].[Reorder Point]\n    } ON COLUMNS,\n    ORDER(\n        FILTER(\n            [Produk].[Nama Produk].Members,\n            NOT ISEMPTY([Measures].[Total Kuantitas])\n            AND NOT ISEMPTY([Measures].[Reorder Point])\n            AND [Measures].[Total Kuantitas] < [Measures].[Reorder Point]\n        ),\n        [Measures].[Total Kuantitas],\n        BASC\n    ) ON ROWS\nFROM [Inventaris]",
+      "sql": "SELECT\n    p.nama_produk,\n    SUM(f.quantity_stok) AS total_kuantitas,\n    p.reorder_point\nFROM dwo_fakta.fact_inventory AS f\nJOIN dwo_fakta.dim_produk AS p\n    ON f.produk_key = p.produk_key\nWHERE p.reorder_point IS NOT NULL\nGROUP BY\n    p.produk_key,\n    p.nama_produk,\n    p.reorder_point\nHAVING\n    SUM(f.quantity_stok) < p.reorder_point\nORDER BY total_kuantitas ASC"
+    },
+    {
+      "id": "nilai_stok",
+      "grup": "Nilai Persediaan",
+      "bagian": "nilai",
+      "judul": "Estimasi nilai persediaan per kategori dan lokasi",
+      "deskripsi": "Total nilai stok pada kombinasi kategori dan lokasi; biaya nol dipertahankan.",
+      "mdx": "SELECT\n    {[Measures].[Total Nilai Persediaan]} ON COLUMNS,\n    NON EMPTY\n    CROSSJOIN(\n        [Kategori].[Nama Kategori].Members,\n        [Lokasi].[Nama Lokasi].Members\n    ) ON ROWS\nFROM [Inventaris]",
+      "sql": "SELECT\n    k.nama_kategori,\n    l.nama_lokasi,\n    ROUND(SUM(f.nilai_stok), 2)\n        AS total_nilai_persediaan\nFROM dwo_fakta.fact_inventory AS f\nJOIN dwo_fakta.dim_kategori AS k\n    ON f.kategori_key = k.kategori_key\nJOIN dwo_fakta.dim_lokasi AS l\n    ON f.lokasi_key = l.lokasi_key\nGROUP BY\n    k.nama_kategori,\n    l.lokasi_key,\n    l.nama_lokasi\nORDER BY\n    k.nama_kategori ASC,\n    l.nama_lokasi ASC"
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | Analisis Pergerakan Persediaan AdventureWorks</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+.pagehead{margin:28px 0 20px}.pagehead h1{font-size:27px;line-height:1.25;margin:0 0 6px}.pagehead p{margin:0;color:var(--muted)}
+.filters{margin-bottom:14px}.filters h2{font-size:15px;margin:0 0 10px}.filtergrid{display:grid;grid-template-columns:1fr 1fr 1.6fr auto;gap:12px;align-items:end}.filtergrid label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);min-width:0}.filtergrid select{width:100%;min-width:0}.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:7px 12px;cursor:pointer;font-size:14px}.btn:hover{background:var(--accent-soft)}.btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}.btn:disabled{opacity:.55;cursor:default}
+.status{font-size:13px;color:var(--muted);margin:0 0 12px;min-height:21px}.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.full{grid-column:1/-1}.card h2{font-size:16px;margin:0 0 5px}.q{font-size:13px;color:var(--muted);margin:0 0 12px}.chartbox{height:300px}.rankchart,.locchart{height:430px}.tabs{display:flex;gap:6px;margin:0 0 10px}.tabs .btn{font-size:13px}.chartnote{font-size:13px;color:var(--muted);margin:8px 0 0}.data-detail{margin-top:12px;font-size:13px}.data-detail summary{cursor:pointer;color:var(--accent)}.data-detail .tscroll{margin-top:8px;max-height:310px;overflow:auto}.data-detail table{font-size:13px}.empty{padding:18px;color:var(--muted);text-align:center}.dash[aria-busy=true]{opacity:.6}.matrix th,.matrix td{white-space:nowrap}.matrix th:first-child,.matrix td:first-child{position:sticky;left:0;background:var(--panel);z-index:1}.matrix thead th:first-child{background:var(--panel2);z-index:2}.matrix .missing{color:var(--muted)}.matrix .zero{background:var(--panel2)}.matrix .n{min-width:108px}.matrix-note{font-size:12px;color:var(--muted);margin:10px 0 0}.warn-text{color:var(--down);font-weight:650}.matrixwrap{max-height:460px;overflow:auto}.matrix thead th{position:sticky;top:0;z-index:1}.note{font-size:13px;color:var(--muted);margin:12px 0 0}.scope{border-left:3px solid var(--accent);padding:8px 12px;background:var(--panel2);font-size:13px;color:var(--muted);margin:0 0 14px;border-radius:0 6px 6px 0}
+@media(max-width:900px){.filtergrid{grid-template-columns:1fr 1fr}.dash{grid-template-columns:1fr}.full{grid-column:auto}}@media(max-width:620px){.filtergrid{grid-template-columns:1fr}.pagehead h1{font-size:22px}.rankchart,.locchart{height:440px}.card{padding:13px}.wrap{padding:0 12px}}
+</style>
+</head>
+<body>
+<div id="appnav"></div>
+<main class="wrap">
+  <header class="pagehead"><h1>Dashboard Pergerakan Persediaan AdventureWorks</h1><p>Jumlah, distribusi, dan estimasi nilai stok berdasarkan data persediaan tercatat.</p></header>
+  <section class="card filters" aria-labelledby="filter-title">
+    <h2 id="filter-title">Filter global</h2>
+    <div class="filtergrid">
+      <label>Kategori<select id="fKat" disabled><option value="">Semua kategori</option></select></label>
+      <label>Lokasi<select id="fLok" disabled><option value="">Semua lokasi</option></select></label>
+      <label>Produk<select id="fProd" disabled><option value="">Semua produk</option></select></label>
+      <button type="button" class="btn" id="reset" disabled>Reset filter</button>
+    </div>
+  </section>
+  <p class="scope">Cakupan data: catatan persediaan hasil ETL, bukan riwayat transaksi masuk dan keluar. Tanggal menunjukkan modifikasi catatan. Filter berlaku untuk semua visual; P4 menghitung stok total produk di seluruh lokasi.</p>
+  <p class="status" id="status" role="status" aria-live="polite">Memuat pilihan filter dan data…</p>
+  <div class="err" id="err" role="alert" hidden></div>
+  <div class="dash" id="dash" aria-busy="true">
+    <section class="card full">
+      <h2>Jumlah stok per kategori (P1)</h2><p class="q">Berapa jumlah stok per kategori produk?</p>
+      <div class="chartbox" id="boxKategori"><canvas id="cKategori" role="img" aria-label="Grafik jumlah stok per kategori"></canvas></div>
+      <p class="chartnote" id="noteKategori"></p>
+      <details class="data-detail" id="dKategori"><summary>Lihat angka per kategori</summary><div class="tscroll"><table id="tKategori"></table></div></details>
+    </section>
+    <section class="card">
+      <h2>Top &amp; Bottom 10 produk (P2)</h2><p class="q">Produk apa yang memiliki total stok tertinggi dan terendah?</p>
+      <div class="tabs" role="group" aria-label="Peringkat produk"><button class="btn" id="top" type="button" aria-pressed="true">Top 10</button><button class="btn" id="bottom" type="button" aria-pressed="false">Bottom 10</button></div>
+      <div class="chartbox rankchart" id="boxProduk"><canvas id="cProduk" role="img" aria-label="Grafik peringkat stok produk"></canvas></div>
+      <p class="chartnote" id="noteProduk"></p>
+      <details class="data-detail" id="dProduk"><summary>Lihat angka per produk</summary><div class="tscroll"><table id="tProduk"></table></div></details>
+    </section>
+    <section class="card">
+      <h2>Stok per lokasi (P3)</h2><p class="q">Lokasi mana yang menyimpan stok terbesar?</p>
+      <div class="chartbox locchart" id="boxLokasi"><canvas id="cLokasi" role="img" aria-label="Grafik stok per lokasi"></canvas></div>
+      <p class="chartnote" id="noteLokasi"></p>
+      <details class="data-detail" id="dLokasi"><summary>Lihat angka per lokasi</summary><div class="tscroll"><table id="tLokasi"></table></div></details>
+    </section>
+    <section class="card full">
+      <h2>Produk di bawah reorder point (P4)</h2><p class="q">Produk apa yang total stoknya kurang dari batas pemesanan ulang?</p>
+      <p class="note" id="noteReorder"></p>
+      <div class="tscroll"><table id="tReorder"></table></div>
+      <p class="matrix-note">Filter kategori, lokasi, dan produk menentukan kandidat produk. Stok kandidat tetap dijumlahkan dari semua lokasi sebelum dibandingkan dengan reorder point produk. Produk tanpa catatan fakta tidak dianggap memiliki stok nol.</p>
+    </section>
+    <section class="card full">
+      <h2>Estimasi nilai persediaan per kategori dan lokasi (P5)</h2><p class="q">Berapa estimasi nilai stok menurut kategori produk dan lokasi penyimpanan?</p>
+      <p class="note" id="noteNilai"></p>
+      <div class="tscroll matrixwrap"><table class="matrix" id="tNilai"></table></div>
+      <p class="matrix-note">Angka dalam satuan mata uang sumber, dua desimal. Warna lebih pekat menunjukkan nilai positif yang lebih tinggi. Tanda — berarti tidak ada catatan kombinasi; 0,00 berarti nilai tercatat nol. Nilai merupakan estimasi berdasarkan biaya tercatat; biaya nol tidak selalu berarti produk tidak bernilai.</p>
+    </section>
+  </div>
+  <footer class="foot">Sumber: data warehouse <code>dwo_fakta</code>, tabel <code>fact_inventory</code>. Lihat temuan di laman <a href="analysis.html">Analysis</a>.</footer>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const selects = ['fKat','fLok','fProd'].map(el);
+const jumlah = v => Number(v).toLocaleString('id-ID');
+const uang = v => Number(v).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+const filter = () => ({kategori:el('fKat').value,lokasi:el('fLok').value,produk:el('fProd').value});
+const chartReady = typeof Chart !== 'undefined';
+let rank = 'top', produkData = {top:[],bottom:[]}, requestId = 0;
+renderNav('dashboard');
+function table(id, headers, rows, message='Tidak ada data untuk filter ini.') {
+  el(id).innerHTML = '<thead><tr>'+headers.map((h,i)=>`<th scope="col"${i?' class="n"':''}>${esc(h)}</th>`).join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map((c,i)=>`<td${i?' class="n"':''}>${esc(c)}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${headers.length}" class="empty">${esc(message)}</td></tr>`)+'</tbody>';
+}
+function bar(id, box, rows, labelKey, color, horizontal=false) {
+  el(box).hidden = !chartReady || !rows.length;
+  if (!chartReady || !rows.length) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } return; }
+  const colors = typeof color === 'function' ? rows.map(color) : color;
+  gambar(id,'bar',{labels:rows.map(x=>x[labelKey]),datasets:[{label:'Jumlah stok (unit)',data:rows.map(x=>x.total_kuantitas),backgroundColor:colors,borderRadius:3,barThickness:'flex',maxBarThickness:48}]},{indexAxis:horizontal?'y':'x',animation:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>jumlah(c.raw)+' unit'}}},scales:horizontal?{x:{beginAtZero:true,ticks:{precision:0}},y:{ticks:{autoSkip:false,callback:function(v){const s=String(this.getLabelForValue(v));return s.length>27?s.slice(0,26)+'…':s;}}}}:{y:{beginAtZero:true,ticks:{precision:0}},x:{ticks:{autoSkip:false}}}});
+}
+function renderProduk(){
+  const rows=produkData[rank];
+  bar('cProduk','boxProduk',rows,'nama_produk',rank==='top'?WARNA[0]:WARNA[1],true);
+  table('tProduk',['Produk','Stok (unit)'],rows.map(x=>[x.nama_produk,jumlah(x.total_kuantitas)]));
+  el('noteProduk').textContent=rows.length?`${rows.length} produk ditampilkan. Produk tanpa catatan fakta tidak dirangking.`:'Tidak ada produk pada kombinasi filter ini.';
+  el('top').setAttribute('aria-pressed',String(rank==='top')); el('bottom').setAttribute('aria-pressed',String(rank==='bottom'));
+}
+function renderMatrix(rows){
+  const cats=[...new Set(rows.map(x=>x.nama_kategori))].sort((a,b)=>String(a).localeCompare(String(b),'id'));
+  const locs=[...new Map(rows.map(x=>[String(x.lokasi_key),x.nama_lokasi])).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'id')||Number(a[0])-Number(b[0]));
+  const lookup=new Map(rows.map(x=>[JSON.stringify([x.nama_kategori,String(x.lokasi_key)]),Number(x.total_nilai_persediaan)]));
+  const max=Math.max(0,...rows.map(x=>Number(x.total_nilai_persediaan)));
+  const total=rows.reduce((a,x)=>a+Number(x.total_nilai_persediaan),0);
+  el('noteNilai').textContent=rows.length?`${rows.length} kombinasi tercatat · Jumlah nilai sel: ${uang(total)} (sel telah dibulatkan).`:'Tidak ada kombinasi kategori dan lokasi pada filter ini.';
+  if(!rows.length){table('tNilai',['Kategori / lokasi'],[]);return;}
+  el('tNilai').innerHTML='<thead><tr><th scope="col">Kategori / lokasi</th>'+locs.map(([k,n])=>`<th scope="col" class="n">${esc(n)}</th>`).join('')+'</tr></thead><tbody>'+cats.map(c=>'<tr><th scope="row">'+esc(c)+'</th>'+locs.map(([k])=>{const key=JSON.stringify([c,k]); if(!lookup.has(key)) return '<td class="n missing">—</td>';const v=lookup.get(key);if(v===0)return '<td class="n zero">0,00</td>';const shade=max>0&&v>0?0.07+0.32*Math.sqrt(v/max):0;return `<td class="n" style="background:rgba(29,95,166,${shade})">${uang(v)}</td>`;}).join('')+'</tr>').join('')+'</tbody>';
+}
+function renderData(kat,prod,lok,reorder,nilai){
+  bar('cKategori','boxKategori',kat,'nama_kategori',x=>x.nama_kategori==='Tanpa Kategori'?WARNA[1]:WARNA[0]);
+  table('tKategori',['Kategori','Stok (unit)'],kat.map(x=>[x.nama_kategori,jumlah(x.total_kuantitas)]));
+  el('noteKategori').textContent=kat.length?'Total stok dalam filter: '+jumlah(kat.reduce((a,x)=>a+x.total_kuantitas,0))+' unit.':'Tidak ada stok tercatat untuk filter ini.';
+  produkData=prod;renderProduk();
+  bar('cLokasi','boxLokasi',lok,'nama_lokasi',WARNA[5],true);
+  table('tLokasi',['Lokasi','Stok (unit)'],lok.map(x=>[x.nama_lokasi,jumlah(x.total_kuantitas)]));
+  el('noteLokasi').textContent=lok.length?`${lok.length} lokasi dengan catatan persediaan.`:'Tidak ada lokasi pada filter ini.';
+  table('tReorder',['Produk','Total stok (unit)','Reorder point','Kekurangan (unit)'],reorder.map(x=>[x.nama_produk,jumlah(x.total_kuantitas),jumlah(x.reorder_point),jumlah(x.kekurangan)]),'Tidak ada produk di bawah reorder point dalam cakupan kandidat ini.');
+  if(reorder.length)el('tReorder').querySelectorAll('tbody td:last-child').forEach(td=>td.classList.add('warn-text'));
+  el('noteReorder').textContent=`${reorder.length} produk di bawah reorder point · Total kekurangan ${jumlah(reorder.reduce((a,x)=>a+x.kekurangan,0))} unit.`;
+  renderMatrix(nilai);
+  if(!chartReady)['dKategori','dProduk','dLokasi'].forEach(id=>el(id).open=true);
+}
+function clearData(){renderData([], {top:[],bottom:[]}, [], [], []);}
+async function muat(){
+  const current=++requestId,p=filter();
+  el('dash').setAttribute('aria-busy','true');el('err').hidden=true;el('status').textContent='Memuat data sesuai filter…';
+  try{
+    const data=await Promise.all(['stok_kategori','stok_produk','stok_lokasi','reorder','nilai_stok'].map(q=>api(q,p)));
+    if(current!==requestId)return;
+    if(![data[0],data[1]?.top,data[1]?.bottom,data[2],data[3],data[4]].every(Array.isArray))throw new Error('Format data API tidak sesuai.');
+    renderData(...data);
+    const scope=selects.map(s=>s.options[s.selectedIndex].text).join(' · ');
+    el('status').textContent=scope+(data[0].length?'':' · Tidak ada catatan persediaan untuk kombinasi ini.')+(!chartReady?' · Chart.js tidak termuat; angka tetap tersedia dalam tabel.':'');
+  }catch(e){if(current!==requestId)return;clearData();el('err').textContent='Data gagal dimuat: '+e.message+' Periksa API dan Console browser.';el('err').hidden=false;el('status').textContent='Data tidak tersedia.';}
+  finally{if(current===requestId)el('dash').setAttribute('aria-busy','false');}
+}
+function addOptions(id,rows,value,label){rows.forEach(x=>{if(x[value]!=null)el(id).add(new Option(label(x),String(x[value])));});}
+async function awal(){
+  try{
+    const [kat,lok,prod]=await Promise.all(['kategori','lokasi','produk'].map(q=>api(q)));
+    addOptions('fKat',kat,'nama_kategori',x=>x.nama_kategori);
+    addOptions('fLok',lok,'lokasi_key',x=>x.nama_lokasi);
+    addOptions('fProd',prod,'produk_key',x=>x.nama_produk+(x.nomor_produk?' ('+x.nomor_produk+')':''));
+    selects.forEach(s=>{s.disabled=false;s.addEventListener('change',muat);});el('reset').disabled=false;
+    await muat();
+  }catch(e){clearData();el('err').textContent='Pilihan filter gagal dimuat: '+e.message;el('err').hidden=false;el('status').textContent='Muat ulang halaman untuk mencoba lagi.';el('dash').setAttribute('aria-busy','false');}
+}
+el('top').addEventListener('click',()=>{rank='top';renderProduk();});el('bottom').addEventListener('click',()=>{rank='bottom';renderProduk();});
+el('reset').addEventListener('click',()=>{selects.forEach(s=>s.value='');muat();});
+awal();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "_catatan": "Salin menjadi koneksi.json lalu isi. koneksi.json tidak di-commit. Pakai user baca-saja.",
+  "rdbms": "mysql",
+  "host": "127.0.0.1",
+  "port": 3306,
+  "database": "dwo_fakta",
+  "user": "aw_baca",
+  "password": "GANTI_DENGAN_PASSWORD_KAMU",
+  "url_dashboard": "http://localhost:8001/index.html",
+  "url_analysis": "http://localhost:8001/analysis.html"
+}

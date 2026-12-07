@@ -1,0 +1,360 @@
+{
+ "stok_kategori": [
+  [
+   "nama_kategori",
+   "total_kuantitas"
+  ],
+  [
+   "Accessories",
+   "9128"
+  ],
+  [
+   "Bikes",
+   "15536"
+  ],
+  [
+   "Clothing",
+   "5940"
+  ],
+  [
+   "Components",
+   "47214"
+  ],
+  [
+   "Tanpa Kategori",
+   "228992"
+  ]
+ ],
+ "stok_produk": [
+  [
+   "nama_produk",
+   "total_kuantitas"
+  ],
+  [
+   "Hex Nut 7",
+   "1911"
+  ],
+  [
+   "Hex Nut 23",
+   "1901"
+  ],
+  [
+   "Thin-Jam Hex Nut 3",
+   "1901"
+  ],
+  [
+   "Hex Nut 10",
+   "1888"
+  ],
+  [
+   "Hex Nut 14",
+   "1880"
+  ],
+  [
+   "Metal Tread Plate",
+   "1837"
+  ],
+  [
+   "Hex Nut 18",
+   "1824"
+  ],
+  [
+   "Hex Nut 2",
+   "1808"
+  ],
+  [
+   "Thin-Jam Hex Nut 7",
+   "1781"
+  ],
+  [
+   "Hex Nut 6",
+   "1781"
+  ],
+  [
+   "Women's Tights, M",
+   "0"
+  ],
+  [
+   "Half-Finger Gloves, M",
+   "0"
+  ],
+  [
+   "Short-Sleeve Classic Jersey, M",
+   "0"
+  ],
+  [
+   "Hitch Rack - 4-Bike",
+   "0"
+  ],
+  [
+   "Short-Sleeve Classic Jersey, L",
+   "36"
+  ],
+  [
+   "Half-Finger Gloves, L",
+   "36"
+  ],
+  [
+   "Women's Tights, L",
+   "36"
+  ],
+  [
+   "Bike Wash - Dissolver",
+   "36"
+  ],
+  [
+   "Paint - Black",
+   "47"
+  ],
+  [
+   "Paint - Silver",
+   "65"
+  ]
+ ],
+ "stok_lokasi": [
+  [
+   "nama_lokasi",
+   "total_kuantitas"
+  ],
+  [
+   "Subassembly",
+   "88422"
+  ],
+  [
+   "Miscellaneous Storage",
+   "77882"
+  ],
+  [
+   "Tool Crib",
+   "71729"
+  ],
+  [
+   "Finished Goods Storage",
+   "17319"
+  ],
+  [
+   "Final Assembly",
+   "16775"
+  ],
+  [
+   "Metal Storage",
+   "14636"
+  ],
+  [
+   "Frame Forming",
+   "8919"
+  ],
+  [
+   "Sheet Metal Racks",
+   "5549"
+  ],
+  [
+   "Frame Welding",
+   "3485"
+  ],
+  [
+   "Debur and Polish",
+   "958"
+  ],
+  [
+   "Paint",
+   "508"
+  ],
+  [
+   "Specialized Paint",
+   "332"
+  ],
+  [
+   "Paint Shop",
+   "186"
+  ],
+  [
+   "Paint Storage",
+   "110"
+  ]
+ ],
+ "reorder": [
+  [
+   "nama_produk",
+   "total_kuantitas",
+   "reorder_point"
+  ],
+  [
+   "Hitch Rack - 4-Bike",
+   "0",
+   "3"
+  ],
+  [
+   "Half-Finger Gloves, M",
+   "0",
+   "3"
+  ],
+  [
+   "Short-Sleeve Classic Jersey, M",
+   "0",
+   "3"
+  ],
+  [
+   "Women's Tights, M",
+   "0",
+   "3"
+  ],
+  [
+   "HL Mountain Seat/Saddle",
+   "355",
+   "375"
+  ],
+  [
+   "Lower Head Race",
+   "701",
+   "750"
+  ],
+  [
+   "Hex Nut 1",
+   "725",
+   "750"
+  ]
+ ],
+ "nilai_stok": [
+  [
+   "nama_kategori",
+   "nama_lokasi",
+   "total_nilai_persediaan"
+  ],
+  [
+   "Accessories",
+   "Finished Goods Storage",
+   "44868.12"
+  ],
+  [
+   "Accessories",
+   "Miscellaneous Storage",
+   "23111.99"
+  ],
+  [
+   "Accessories",
+   "Subassembly",
+   "20231.65"
+  ],
+  [
+   "Bikes",
+   "Final Assembly",
+   "7561831.65"
+  ],
+  [
+   "Bikes",
+   "Finished Goods Storage",
+   "7061820.88"
+  ],
+  [
+   "Clothing",
+   "Finished Goods Storage",
+   "138132.93"
+  ],
+  [
+   "Components",
+   "Debur and Polish",
+   "349458.15"
+  ],
+  [
+   "Components",
+   "Final Assembly",
+   "356948.76"
+  ],
+  [
+   "Components",
+   "Frame Forming",
+   "421012.52"
+  ],
+  [
+   "Components",
+   "Frame Welding",
+   "445743.08"
+  ],
+  [
+   "Components",
+   "Metal Storage",
+   "520110.94"
+  ],
+  [
+   "Components",
+   "Miscellaneous Storage",
+   "475301.75"
+  ],
+  [
+   "Components",
+   "Paint",
+   "145047.40"
+  ],
+  [
+   "Components",
+   "Specialized Paint",
+   "108594.42"
+  ],
+  [
+   "Components",
+   "Subassembly",
+   "1307263.71"
+  ],
+  [
+   "Components",
+   "Tool Crib",
+   "246356.08"
+  ],
+  [
+   "Tanpa Kategori",
+   "Final Assembly",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Frame Forming",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Frame Welding",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Metal Storage",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Miscellaneous Storage",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Paint",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Paint Shop",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Paint Storage",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Sheet Metal Racks",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Subassembly",
+   "0.00"
+  ],
+  [
+   "Tanpa Kategori",
+   "Tool Crib",
+   "0.00"
+  ]
+ ]
+}

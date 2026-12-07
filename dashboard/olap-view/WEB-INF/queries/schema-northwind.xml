@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  schema-northwind.xml  |  Mondrian 3 (JPivot / Schema Workbench 9.x)
+  Cube "Penjualan Northwind" di atas star schema northwind_dw (MySQL).
+  Grain fakta: satu baris per baris pesanan.
+-->
+<Schema name="NorthwindDW">
+
+  <!-- Dimensi bersama: dipakai dua kali (tanggal pesan dan tanggal kirim) -->
+  <Dimension name="Waktu" type="TimeDimension">
+    <Hierarchy hasAll="true" allMemberName="Semua Waktu" primaryKey="tanggal_key">
+      <Table name="dim_tanggal"/>
+      <Level name="Tahun" column="tahun" type="Numeric" uniqueMembers="true" levelType="TimeYears"/>
+      <Level name="Kuartal" column="kuartal" type="Numeric" uniqueMembers="false" levelType="TimeQuarters"/>
+      <Level name="Bulan" column="bulan" nameColumn="nama_bulan" ordinalColumn="bulan" type="Numeric" uniqueMembers="false" levelType="TimeMonths"/>
+    </Hierarchy>
+  </Dimension>
+
+  <Cube name="Penjualan Northwind">
+    <Table name="fact_penjualan"/>
+
+    <DimensionUsage name="Waktu" source="Waktu" foreignKey="tanggal_pesan_key"/>
+    <!-- Pesanan yang belum dikirim menunjuk ke tanggal_key -1 dan tampil sebagai tahun 0 -->
+    <DimensionUsage name="Waktu Kirim" source="Waktu" foreignKey="tanggal_kirim_key"/>
+
+    <Dimension name="Produk" foreignKey="produk_key">
+      <Hierarchy hasAll="true" allMemberName="Semua Produk" primaryKey="produk_key">
+        <Table name="dim_produk"/>
+        <Level name="Kategori" column="kategori" type="String" uniqueMembers="true"/>
+        <Level name="Produk" column="produk_id" nameColumn="nama_produk" type="Numeric" uniqueMembers="true">
+          <Property name="Pemasok" column="pemasok"/>
+          <Property name="Harga Katalog" column="harga_katalog" type="Numeric"/>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+
+    <!-- Dua dimensi lain dari tabel yang sama: cara pandang berbeda atas produk -->
+    <Dimension name="Status Produk" foreignKey="produk_key">
+      <Hierarchy hasAll="true" allMemberName="Semua Status" primaryKey="produk_key">
+        <Table name="dim_produk"/>
+        <Level name="Status" column="status_produk" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+    <Dimension name="Pemasok" foreignKey="produk_key">
+      <Hierarchy hasAll="true" allMemberName="Semua Pemasok" primaryKey="produk_key">
+        <Table name="dim_produk"/>
+        <Level name="Negara Pemasok" column="negara_pemasok" type="String" uniqueMembers="true"/>
+        <Level name="Pemasok" column="pemasok" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+
+    <Dimension name="Pelanggan" foreignKey="pelanggan_key">
+      <Hierarchy hasAll="true" allMemberName="Semua Pelanggan" primaryKey="pelanggan_key">
+        <Table name="dim_pelanggan"/>
+        <Level name="Kawasan" column="kawasan" type="String" uniqueMembers="true"/>
+        <Level name="Negara" column="negara" type="String" uniqueMembers="true"/>
+        <Level name="Kota" column="kota" type="String" uniqueMembers="false"/>
+        <Level name="Pelanggan" column="pelanggan_id" nameColumn="nama_perusahaan" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+
+    <Dimension name="Karyawan" foreignKey="karyawan_key">
+      <Hierarchy hasAll="true" allMemberName="Semua Karyawan" primaryKey="karyawan_key">
+        <Table name="dim_karyawan"/>
+        <Level name="Kantor" column="negara" type="String" uniqueMembers="true"/>
+        <Level name="Karyawan" column="karyawan_id" nameColumn="nama_karyawan" type="Numeric" uniqueMembers="true">
+          <Property name="Jabatan" column="jabatan"/>
+          <Property name="Atasan" column="atasan"/>
+        </Level>
+      </Hierarchy>
+    </Dimension>
+
+    <Dimension name="Pengirim" foreignKey="pengirim_key">
+      <Hierarchy hasAll="true" allMemberName="Semua Pengirim" primaryKey="pengirim_key">
+        <Table name="dim_pengirim"/>
+        <Level name="Pengirim" column="nama_pengirim" type="String" uniqueMembers="true"/>
+      </Hierarchy>
+    </Dimension>
+
+    <!-- Measure -->
+    <Measure name="Nilai Penjualan" column="nilai_penjualan" aggregator="sum" formatString="#,##0.00"/>
+    <Measure name="Nilai Kotor" column="nilai_kotor" aggregator="sum" formatString="#,##0.00"/>
+    <Measure name="Nilai Diskon" column="nilai_diskon" aggregator="sum" formatString="#,##0.00"/>
+    <Measure name="Jumlah Unit" column="jumlah_unit" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Jumlah Pesanan" column="nomor_pesanan" aggregator="distinct-count" formatString="#,##0"/>
+    <Measure name="Ongkos Kirim" column="ongkos_kirim" aggregator="sum" formatString="#,##0.00"/>
+    <!-- AVG mengabaikan NULL, jadi pesanan yang belum dikirim tidak ikut -->
+    <Measure name="Rata-rata Lama Kirim" column="lama_kirim_hari" aggregator="avg" formatString="#,##0.0"/>
+    <Measure name="Pesanan Terlambat" aggregator="distinct-count" formatString="#,##0">
+      <MeasureExpression>
+        <SQL dialect="generic">CASE WHEN terlambat = 1 THEN nomor_pesanan END</SQL>
+      </MeasureExpression>
+    </Measure>
+
+    <!-- Calculated member: selalu dihitung ulang dari measure aditif -->
+    <CalculatedMember name="Diskon %" dimension="Measures"
+        formula="IIf([Measures].[Nilai Kotor] = 0, NULL, [Measures].[Nilai Diskon] / [Measures].[Nilai Kotor])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0%"/>
+    </CalculatedMember>
+    <CalculatedMember name="Nilai per Pesanan" dimension="Measures"
+        formula="IIf([Measures].[Jumlah Pesanan] = 0, NULL, [Measures].[Nilai Penjualan] / [Measures].[Jumlah Pesanan])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="#,##0.00"/>
+    </CalculatedMember>
+    <CalculatedMember name="Persen Terlambat" dimension="Measures"
+        formula="IIf([Measures].[Jumlah Pesanan] = 0, NULL, [Measures].[Pesanan Terlambat] / [Measures].[Jumlah Pesanan])">
+      <CalculatedMemberProperty name="FORMAT_STRING" value="0.0%"/>
+    </CalculatedMember>
+  </Cube>
+</Schema>

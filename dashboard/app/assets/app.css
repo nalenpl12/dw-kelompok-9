@@ -1,0 +1,38 @@
+/* app.css  |  Tampilan bersama laman Dashboard dan Analysis */
+:root{--bg:#F3F5F7;--panel:#fff;--panel2:#F7F9FB;--ink:#15233B;--muted:#5B6B7F;--line:#D5DDE5;
+  --accent:#1D5FA6;--accent-soft:#E3ECF7;--up:#2F7D4F;--down:#B4441B;--warn:#9A5B00;--warn-soft:#FFF4DE;
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+a{color:var(--accent)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+
+/* navigasi tiga laman */
+#appnav{background:var(--ink);color:#fff;position:sticky;top:0;z-index:30}
+#appnav .navin{max-width:1200px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:20px;min-height:52px;flex-wrap:wrap}
+#appnav .brand{color:#fff;text-decoration:none;font-weight:750;font-size:16px;margin-right:auto}
+#appnav .brand small{font-weight:500;opacity:.7;margin-left:8px;font-size:13px}
+#appnav nav{display:flex;gap:4px}
+#appnav nav a{color:#C9D3E0;text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:6px}
+#appnav nav a:hover{color:#fff;background:rgba(255,255,255,.08)}
+#appnav nav a[aria-current="page"]{color:#fff;background:rgba(255,255,255,.14)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;min-width:0}
+.card h3{font-size:15px;margin:0 0 4px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.chartbox{position:relative;height:280px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:var(--panel2);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.err{background:#F8E1D8;color:var(--down);padding:12px 16px;border-radius:6px;margin:14px 0}
+select,input[type=search]{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+button{font:inherit}
+.up{color:var(--up)}.down{color:var(--down)}
+footer.foot{border-top:1px solid var(--line);margin-top:36px;padding:18px 0 40px;font-size:13px;color:var(--muted)}
+@media (max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}}
+@media (max-width:620px){.g2,.g3,.g4{grid-template-columns:1fr}#appnav .brand small{display:none}}
+@media (max-width:620px){#appnav{position:static}}
