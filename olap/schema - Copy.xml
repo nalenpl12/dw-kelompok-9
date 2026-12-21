@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Schema name="dwo">
+
+    <!-- SHARED DIMENSION: WAKTU -->
+    <Dimension name="Waktu" type="TimeDimension">
+
+        <Hierarchy hasAll="true"
+                   allMemberName="Semua Waktu"
+                   primaryKey="tanggal_key">
+
+            <Table schema="dwo_fakta" name="dim_tanggal"/>
+
+            <Level name="Tahun"
+                   table="dim_tanggal"
+                   column="tahun"
+                   type="Numeric"
+                   uniqueMembers="true"
+                   levelType="TimeYears"/>
+
+            <Level name="Semester"
+                   table="dim_tanggal"
+                   column="semester"
+                   type="Numeric"
+                   uniqueMembers="false"
+                   levelType="TimeHalfYears"/>
+
+            <Level name="Kuartal"
+                   table="dim_tanggal"
+                   column="kuartal"
+                   type="Numeric"
+                   uniqueMembers="false"
+                   levelType="TimeQuarters"/>
+
+            <Level name="Bulan"
+                   table="dim_tanggal"
+                   column="bulan"
+                   nameColumn="nama_bulan"
+                   ordinalColumn="bulan"
+                   type="Numeric"
+                   uniqueMembers="false"
+                   levelType="TimeMonths"/>
+
+            <Level name="Tanggal"
+                   table="dim_tanggal"
+                   column="tanggal"
+                   type="Date"
+                   uniqueMembers="true"
+                   levelType="TimeDays"/>
+
+        </Hierarchy>
+
+    </Dimension>
+
+    <!-- CUBE INVENTARIS -->
+    <Cube name="Inventaris">
+
+        <Table schema="dwo_fakta" name="fact_inventory"/>
+
+        <!-- DIMENSION USAGE -->
+        <DimensionUsage name="Waktu"
+                        source="Waktu"
+                        foreignKey="tanggal_key"/>
+
+        <!-- DIMENSI KATEGORI -->
+        <Dimension name="Kategori"
+                   foreignKey="kategori_key">
+
+            <Hierarchy hasAll="true"
+                       allMemberName="Semua Kategori"
+                       primaryKey="kategori_key">
+
+                <Table schema="dwo_fakta" name="dim_kategori"/>
+
+                <Level name="Nama Kategori"
+                       table="dim_kategori"
+                       column="nama_kategori"
+                       type="String"
+                       uniqueMembers="true"/>
+
+                <Level name="Nama Subkategori"
+                       table="dim_kategori"
+                       column="nama_subkategori"
+                       type="String"
+                       uniqueMembers="false"/>
+
+            </Hierarchy>
+
+        </Dimension>
+
+        <!-- DIMENSI PRODUK -->
+        <Dimension name="Produk"
+                   foreignKey="produk_key">
+
+            <Hierarchy hasAll="true"
+                       allMemberName="Semua Produk"
+                       primaryKey="produk_key">
+
+                <Table schema="dwo_fakta" name="dim_produk"/>
+
+                <Level name="Nama Produk"
+                       table="dim_produk"
+                       column="produk_key"
+                       nameColumn="nama_produk"
+                       type="Numeric"
+                       uniqueMembers="true"/>
+
+            </Hierarchy>
+
+        </Dimension>
+
+        <!-- DIMENSI LOKASI -->
+        <Dimension name="Lokasi"
+                   foreignKey="lokasi_key">
+
+            <Hierarchy hasAll="true"
+                       allMemberName="Semua Lokasi"
+                       primaryKey="lokasi_key">
+
+                <Table schema="dwo_fakta" name="dim_lokasi"/>
+
+                <Level name="Nama Lokasi"
+                       table="dim_lokasi"
+                       column="lokasi_key"
+                       nameColumn="nama_lokasi"
+                       type="Numeric"
+                       uniqueMembers="true"/>
+
+            </Hierarchy>
+
+        </Dimension>
+
+        <!-- DIMENSI RAK -->
+        <Dimension name="Rak"
+                   foreignKey="rak_key">
+
+            <Hierarchy hasAll="true"
+                       allMemberName="Semua Rak"
+                       primaryKey="rak_key">
+
+                <Table schema="dwo_fakta" name="dim_rak"/>
+
+                <Level name="Shelf"
+                       table="dim_rak"
+                       column="shelf"
+                       type="String"
+                       uniqueMembers="true"/>
+
+                <Level name="Bin"
+                       table="dim_rak"
+                       column="bin"
+                       type="Numeric"
+                       uniqueMembers="false"/>
+
+            </Hierarchy>
+
+        </Dimension>
+
+        <!-- MEASURE: TOTAL KUANTITAS -->
+        <Measure name="Total Kuantitas"
+                 column="quantity_stok"
+                 aggregator="sum"
+                 formatString="#,##0"/>
+
+        <!-- MEASURE: JUMLAH CATATAN -->
+        <Measure name="Jumlah Catatan Inventaris"
+                 column="quantity_stok"
+                 aggregator="count"
+                 formatString="#,##0"/>
+
+        <!-- CALCULATED MEMBER -->
+        <CalculatedMember
+            name="Rata-rata Stok per Catatan"
+            dimension="Measures"
+            visible="true">
+
+            <Formula>
+                IIF(
+                    [Measures].[Jumlah Catatan Inventaris] = 0,
+                    NULL,
+                    [Measures].[Total Kuantitas] /
+                    [Measures].[Jumlah Catatan Inventaris]
+                )
+            </Formula>
+
+            <CalculatedMemberProperty
+                name="FORMAT_STRING"
+                value="#,##0.0000"/>
+
+        </CalculatedMember>
+
+    </Cube>
+
+</Schema>
