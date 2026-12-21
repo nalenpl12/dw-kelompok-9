@@ -76,7 +76,7 @@ Rancangan tata letak dashboard disusun agar kelima pertanyaan bisnis *Inventory 
 
 Perlu dicatat bahwa pertanyaan Q4 membandingkan akumulasi kuantitas stok terhadap atribut `reorder_point` pada level item produk. Apabila tidak dimodelkan sebagai *measure* atau *flag* khusus pada tabel fakta, evaluasi stok kritis tersebut perlu didukung melalui query SQL langsung pada lapisan pelaporan dashboard.
 
-![Wireframe Dashboard Inventory Management](../docs/wireframe_dashboard.png)
+![Wireframe Dashboard Inventory Management](/docs/dashboard-wireframe.png)
 
 ---
 
