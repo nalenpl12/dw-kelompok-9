@@ -16,7 +16,7 @@ Rancangan skema bintang (*Star Schema*) pada database `dwo_fakta` telah disempur
 
 Pada level *grain*, satu baris di dalam `fact_inventory` merepresentasikan *snapshot* kuantitas dan valuasi stok persediaan untuk satu produk, di satu lokasi gudang, pada satu posisi rak (`shelf` dan `bin`), sesuai tanggal pembaruan (`modified_date`). Tabel fakta menyimpan lima kunci asing (`tanggal_key`, `produk_key`, `kategori_key`, `lokasi_key`, `rak_key`) dengan *Primary Key* `inventory_key` (`BIGINT AUTO_INCREMENT`) serta aturan keunikan komposit `unique_inventory` pada kombinasi `(tanggal_key, produk_key, lokasi_key, rak_key)`. Tiga metrik numerik yang dicatat adalah `quantity_stok`, `unit_cost`, dan `nilai_stok`.
 
-![Diagram Star Schema Versi 2](../docs/star_schema_v2.png)
+![Diagram Star Schema Versi 2](/docs/StarschemaV2.png)
 
 ---
 
