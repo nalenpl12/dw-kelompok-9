@@ -36,6 +36,7 @@ Di luar lingkup:
 
 ## 4. Tim dan peran
 | Nama | NPM | Peran utama |
+|---|---|
 | Nalendra Pradipta Loka | 23082010196 | Project Manager |
 | Muqammad Saifuddin Ramadhan | 23082010217 | Data Modeler |
 | Muhammad Achsani | 23082010174 | ETL Developer |
