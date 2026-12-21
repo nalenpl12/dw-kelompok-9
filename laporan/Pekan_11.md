@@ -84,7 +84,7 @@ Perlu dicatat bahwa pertanyaan Q4 membandingkan akumulasi kuantitas stok terhada
 
 Instalasi Pentaho Data Integration (Spoon v9.4) telah disiapkan beserta driver JDBC MySQL (`mysql-connector-j-*.jar`) di dalam direktori `data-integration/lib/`. Koneksi ke database sumber `dwo` (`localhost:3306`) diuji menggunakan tipe `MySQL` (`Native JDBC`) dan menghasilkan status berhasil. Setelah koneksi tersimpan dan di-*share*, satu komponen `Table Input` sederhana berhasil dijalankan untuk menampilkan pratinjau baris data langsung dari tabel operasional di database `dwo`.
 
-![Tangkapan Layar Uji Koneksi dan Table Input Pentaho Spoon](../docs/uji_pentaho_spoon.png)
+![Tangkapan Layar Uji Koneksi dan Table Input Pentaho Spoon](/docs/UjiPentaho.png)
 
 ---
 
